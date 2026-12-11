@@ -274,3 +274,75 @@ extern "C" REX_FUNC(__imp__NtOpenFile) { LogFileCall(ctx, base, "NtOpenFile", ct
 extern "C" REX_FUNC(__imp__NtQueryFullAttributesFile) {
   LogFileCall(ctx, base, "NtQueryFullAttributesFile", ctx.r3.u32);
 }
+
+// Installing DLC packages.
+//
+// The SDK mounts content only from extracted folders, but it can extract an
+// STFS package (CON/LIVE/PIRS) itself, writing the licence header from the
+// package's own licence entries. Do that at startup for every package in
+// <game folder>/dlc/ that isn't installed yet, so a player can drop the
+// downloaded file in instead of extracting it by hand.
+
+namespace {
+
+bool IsStfsPackage(const std::filesystem::path& path) {
+  char magic[4] = {};
+  FILE* f = std::fopen(path.c_str(), "rb");
+  if (!f) return false;
+  const size_t n = std::fread(magic, 1, 4, f);
+  std::fclose(f);
+  return n == 4 && (!std::memcmp(magic, "LIVE", 4) || !std::memcmp(magic, "PIRS", 4) ||
+                    !std::memcmp(magic, "CON ", 4));
+}
+
+// The SDK's install leaves a licence of 0 when the package lists no licence
+// bits, and the game then treats the DLC as not bought.
+void FixZeroLicence(const std::string& name) {
+  char sub[64];
+  std::snprintf(sub, sizeof sub, "0000000000000000/%08X/Headers/%08X", kTitleId, 2u);
+  const auto path = DataRoot() / sub / (name + ".header");
+  uint32_t licence = 0;
+  if (FILE* f = std::fopen(path.c_str(), "rb")) {
+    std::fseek(f, kAggregateDataSize, SEEK_SET);
+    if (std::fread(&licence, 4, 1, f) != 1) licence = 0;
+    std::fclose(f);
+  }
+  if (licence != 0) return;
+  std::error_code ec;
+  std::filesystem::remove(path, ec);
+  EnsureLicenceHeader(2u, name);
+}
+
+}  // namespace
+
+namespace peggle {
+
+void InstallDlcPackages(const std::filesystem::path& game_root) {
+  std::error_code ec;
+  const auto dlc_dir = game_root / "dlc";
+  if (!std::filesystem::is_directory(dlc_dir, ec)) return;
+  auto* content = REX_KERNEL_STATE()->content_manager();
+  char sub[64];
+  std::snprintf(sub, sizeof sub, "0000000000000000/%08X/%08X", kTitleId, 2u);
+  for (const auto& entry : std::filesystem::directory_iterator(dlc_dir, ec)) {
+    if (!entry.is_regular_file(ec) || !IsStfsPackage(entry.path())) continue;
+    const std::string name = entry.path().filename().string();
+    const auto installed = DataRoot() / sub / name;
+    if (std::filesystem::is_directory(installed, ec) &&
+        !std::filesystem::is_empty(installed, ec)) {
+      continue;
+    }
+    std::fprintf(stderr, "[content] installing %s\n", entry.path().c_str());
+    const uint32_t result = content->InstallContent(entry.path());
+    if (result != 0) {
+      // Don't leave a half-extracted folder that looks installed.
+      std::filesystem::remove_all(installed, ec);
+      std::fprintf(stderr, "[content] install failed: %08X\n", result);
+      continue;
+    }
+    FixZeroLicence(name);
+    std::fprintf(stderr, "[content] installed to %s\n", installed.c_str());
+  }
+}
+
+}  // namespace peggle

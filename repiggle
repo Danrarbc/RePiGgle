@@ -1,0 +1,45 @@
+#!/bin/sh
+# Starts the RePiGgle build that matches the game folder: the Title Update 3
+# build (with Peggle Nights) when the folder has default.xexp, otherwise the
+# base game build. Arguments are passed through unchanged.
+#
+#   ./repiggle --game_data_root=/path/to/game [other options]
+#
+# Builds are looked for in ../build-tu3 and ../build-base next to this
+# checkout (the layout docs/SETUP.md uses); set REPIGGLE_TU3 or REPIGGLE_BASE
+# to the peggle binaries to use others. REPIGGLE_GAME sets the game folder
+# when --game_data_root isn't given.
+
+here=$(cd "$(dirname "$0")" && pwd)
+
+game=
+for arg in "$@"; do
+    case $arg in
+        --game_data_root=*) game=${arg#--game_data_root=} ;;
+    esac
+done
+if [ -z "$game" ]; then
+    if [ -z "$REPIGGLE_GAME" ]; then
+        echo "repiggle: give --game_data_root=/path/to/game or set REPIGGLE_GAME." >&2
+        exit 1
+    fi
+    game=$REPIGGLE_GAME
+    set -- "--game_data_root=$game" "$@"
+fi
+if [ ! -f "$game/default.xex" ]; then
+    echo "repiggle: $game has no default.xex. See docs/SETUP.md." >&2
+    exit 1
+fi
+
+if [ -f "$game/default.xexp" ]; then
+    variant="Title Update 3"
+    bin=${REPIGGLE_TU3:-$here/../build-tu3/peggle}
+else
+    variant="base game"
+    bin=${REPIGGLE_BASE:-$here/../build-base/peggle}
+fi
+if [ ! -x "$bin" ]; then
+    echo "repiggle: $game needs the $variant build, but $bin isn't built. See docs/SETUP.md." >&2
+    exit 1
+fi
+exec "$bin" "$@"

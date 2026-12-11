@@ -51,13 +51,16 @@ python3 tools/stfs_extract.py <title update package> ../game-tu3
 
 The SDK applies `default.xexp` to `default.xex` when it loads it, both in codegen and at run time.
 
-The DLC is not code, so it is not recompiled: the game opens it at run time through the XAM content API. Extract it into the app's user data folder, `~/.local/share/repiggle` (or `$XDG_DATA_HOME/repiggle`), using the package's own file name as the folder name:
+The DLC is not code, so it is not recompiled: the game opens it at run time through the XAM content API. Put the DLC package file, unchanged, in a `dlc` folder inside the game folder:
 
 ```bash
-python3 tools/stfs_extract.py <DLC package> ~/.local/share/repiggle/0000000000000000/58410889/00000002/6AE5772224F8D86683B03E3A1B7509A48D1D4AAE58
+mkdir ../game-tu3/dlc
+cp <DLC package> ../game-tu3/dlc/
 ```
 
-`peggle/src/content.cpp` answers the game's content listing from these folders, because the SDK's own listing returns a corrupt record. It also writes the licence header the SDK reads (`.../58410889/Headers/00000002/<package>.header`) if one is missing; without it the game counts the DLC as not bought.
+On the next start, RePiGgle extracts each package there that isn't installed yet into the app's user data folder, `~/.local/share/repiggle` (or `$XDG_DATA_HOME/repiggle`), at `0000000000000000/58410889/00000002/<package file name>/`, and logs `[content] installed to ...`. It uses the SDK's own STFS reader for this. The package can then be removed from `dlc/`. Extracting it there by hand with `tools/stfs_extract.py` works too.
+
+`peggle/src/content.cpp` answers the game's content listing from the installed folders, because the SDK's own listing returns a corrupt record. It also writes the licence header the SDK reads (`.../58410889/Headers/00000002/<package>.header`) if one is missing or grants nothing; without it the game counts the DLC as not bought.
 
 ## 3. The recomp projects
 
@@ -75,14 +78,16 @@ python3 ../../tools/find_cross_gotos.py generated/default
 ```bash
 cmake -S peggle/tu3 -B ../build-tu3 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_PREFIX_PATH=$HOME/Projects/peggle2-linux/sdk-install
 ninja -C ../build-tu3
-../build-tu3/peggle --game_data_root=$HOME/Projects/repiggle-linux/game-tu3
+./repiggle --game_data_root=$HOME/Projects/repiggle-linux/game-tu3
 ```
 
-For the base game, use `peggle/base`, `../build-base` and `game` instead.
+For the base game, configure and build `peggle/base` into `../build-base` the same way. You only need the build for the game folder you have.
+
+`./repiggle` starts the build that matches the game folder: `../build-tu3/peggle` if it has `default.xexp`, otherwise `../build-base/peggle`. It passes every argument through. `REPIGGLE_GAME` sets the game folder when `--game_data_root` isn't given, and `REPIGGLE_TU3` / `REPIGGLE_BASE` point it at builds somewhere else. Running a build directly works too; it checks the game folder itself.
 
 ## 5. Cheats, save tools and logs
 
-Start with `--infinite_balls=true` to keep the ball count from going down after a shot. Free balls still add to it.
+Start with `--infinite_balls=true` (works in both builds) to keep the ball count from going down after a shot. Free balls still add to it.
 
 `tools/peggle_save.py` shows or sets Adventure progress in the profile save, for example `python3 tools/peggle_save.py goto 11 5` to make Stage 11 level 5 the next level. Run it with the game closed; it backs up the save first.
 

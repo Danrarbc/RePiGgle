@@ -13,6 +13,11 @@
 
 #include "variant.h"
 
+namespace peggle {
+// content.cpp: extracts STFS packages from <game folder>/dlc/.
+void InstallDlcPackages(const std::filesystem::path& game_root);
+}  // namespace peggle
+
 REXCVAR_DECLARE(uint32_t, license_mask);
 
 class PeggleApp : public rex::ReXApp {
@@ -59,7 +64,7 @@ class PeggleApp : public rex::ReXApp {
 
   // void OnLoadXexImage(std::string& xex_image) override {}
   // void OnPostLoadXexImage() override {}
-  // void OnPostSetup() override {}
+  void OnPostSetup() override { peggle::InstallDlcPackages(game_data_root()); }
   // void OnCreateDialogs(rex::ui::ImGuiDrawer* drawer) override {}
   // std::unique_ptr<rex::ui::ImGuiDialog> CreateAchievementsOverlay() override;
   // std::unique_ptr<rex::ui::AchievementNotificationDialog>
