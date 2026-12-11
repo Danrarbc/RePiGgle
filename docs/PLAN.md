@@ -25,7 +25,9 @@ Done when: both adventures, Quick Play, Challenges and Duel run at 60 fps with t
 
 The project also stubs the Xbox Live Vision camera imports (`XUsbcam*`, `peggle/src/usbcam_stubs.cpp`) to report no camera, since the SDK doesn't implement them.
 
-Still to check: the Nights DLC (extracted to the content folder, see SETUP, not yet tried in game); the `music\` and `LevelEditor` paths the game probes and doesn't find (probably dev-only); about 217 more code-built pointers to addresses that aren't functions, which may need entries if one turns up in a crash.
+The SDK's `license_mask` defaults to 0, which runs the game as the XBLA trial ("Unlock Full Game" in the menu, and no DLC). The app now sets it to 1 unless it's set to something else, so the full game starts and the menu offers Download Content.
+
+Still to check: the Nights adventure itself (the DLC is in the content folder, see SETUP, and the game now runs as the full version); the `music\` and `LevelEditor` paths the game probes and doesn't find (probably dev-only); about 217 more code-built pointers to addresses that aren't functions, which may need entries if one turns up in a crash.
 
 ## Phase 2: scoping and shadow hooks
 

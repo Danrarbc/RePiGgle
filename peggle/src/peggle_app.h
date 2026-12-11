@@ -4,7 +4,10 @@
 
 #pragma once
 
+#include <rex/cvar.h>
 #include <rex/rex_app.h>
+
+REXCVAR_DECLARE(uint32_t, license_mask);
 
 class PeggleApp : public rex::ReXApp {
  public:
@@ -20,9 +23,14 @@ class PeggleApp : public rex::ReXApp {
 
   // Override virtual hooks for customization:
   // void OnPostInitLogging() override {}
-  // The SDK loads no GPU emulation unless asked; use its Xenos plugin.
   void OnPreSetup(rex::RuntimeConfig& config) override {
+    // The SDK loads no GPU emulation unless asked; use its Xenos plugin.
     config.gpu_plugin = "xenos";
+    // license_mask 0 (the SDK default) runs XBLA titles as the trial, which
+    // also hides the Peggle Nights DLC. Default to the full game.
+    if (REXCVAR_GET(license_mask) == 0u) {
+      rex::cvar::SetFlagByName("license_mask", "1");
+    }
   }
   // void OnLoadXexImage(std::string& xex_image) override {}
   // void OnPostLoadXexImage() override {}
