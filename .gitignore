@@ -22,7 +22,7 @@ peggle/game/
 *.xbla
 
 # Recomp output is regenerated from the XEX; it holds translated game code
-peggle/generated/default/
+peggle/*/generated/default/
 
 # Local captures, logs, media
 captures/

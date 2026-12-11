@@ -4,8 +4,14 @@
 
 #pragma once
 
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+
 #include <rex/cvar.h>
 #include <rex/rex_app.h>
+
+#include "variant.h"
 
 REXCVAR_DECLARE(uint32_t, license_mask);
 
@@ -24,6 +30,7 @@ class PeggleApp : public rex::ReXApp {
   // Override virtual hooks for customization:
   // void OnPostInitLogging() override {}
   void OnPreSetup(rex::RuntimeConfig& config) override {
+    CheckGameVersion();
     // The SDK loads no GPU emulation unless asked; use its Xenos plugin.
     config.gpu_plugin = "xenos";
     // license_mask 0 (the SDK default) runs XBLA titles as the trial, which
@@ -32,6 +39,24 @@ class PeggleApp : public rex::ReXApp {
       rex::cvar::SetFlagByName("license_mask", "1");
     }
   }
+  // The SDK applies default.xexp (a title update) whenever it sits next to
+  // default.xex. The recompiled code matches one version only, so stop with a
+  // clear message instead of running code against the wrong executable.
+  void CheckGameVersion() {
+    std::error_code ec;
+    const bool has_update = std::filesystem::exists(game_data_root() / "default.xexp", ec);
+    if (has_update == peggle::variant::kNeedsTitleUpdate) return;
+    std::fprintf(stderr,
+                 "This RePiGgle build is for %s, but %s has %s default.xexp.\n"
+                 "%s\n",
+                 peggle::variant::kName, game_data_root().string().c_str(),
+                 has_update ? "a title update," : "no",
+                 has_update ? "Use the tu3 build, or remove default.xexp for this one."
+                            : "Add Title Update 3 (default.xexp and nightstu.pak), or use "
+                              "the base build. See docs/SETUP.md.");
+    std::exit(1);
+  }
+
   // void OnLoadXexImage(std::string& xex_image) override {}
   // void OnPostLoadXexImage() override {}
   // void OnPostSetup() override {}

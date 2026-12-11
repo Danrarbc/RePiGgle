@@ -1,4 +1,4 @@
-# Manual function entry points for codegen.
+# Manual function entry points for codegen (base game, no title update).
 # Tail-call (b) targets that analysis did not find as functions on its own.
 [functions]
 0x821309B0 = {}
