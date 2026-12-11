@@ -1,0 +1,34 @@
+# Build artifacts & IDEs
+out/
+build/
+.vs/
+*.obj
+*.pdb
+*.exe
+
+# Local SDK checkout
+sdk/
+
+# Retail game files (never commit retail game data)
+game/
+content/
+peggle/game/
+*.xex
+*.iso
+*.pak
+*.bik
+*.xma
+*.stfs
+*.xbla
+
+# Recomp output is regenerated from the XEX; it holds translated game code
+peggle/generated/default/
+
+# Local captures, logs, media
+captures/
+logs/
+*.log
+*.ppm
+*.png
+!docs/*.png
+input.txt
