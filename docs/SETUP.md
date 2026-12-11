@@ -69,3 +69,9 @@ cmake -S peggle -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMP
 ninja -C ../build
 LD_LIBRARY_PATH=$HOME/Projects/peggle2-linux/sdk-install/lib ../build/peggle --game_data_root=$HOME/Projects/repiggle-linux/game
 ```
+
+## 5. Cheats and save tools
+
+Start with `--infinite_balls=true` to keep the ball count from going down after a shot. Free balls still add to it.
+
+`tools/peggle_save.py` shows or sets Adventure progress in the profile save, for example `python3 tools/peggle_save.py goto 11 5` to make Stage 11 level 5 the next level. Run it with the game closed; it backs up the save first.

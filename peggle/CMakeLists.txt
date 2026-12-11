@@ -15,6 +15,7 @@ set(PEGGLE_SOURCES
     src/main.cpp
     src/usbcam_stubs.cpp
     src/live_stubs.cpp
+    src/cheats.cpp
 )
 
 if(WIN32)
