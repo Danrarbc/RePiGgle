@@ -14,6 +14,7 @@ include(generated/rexglue.cmake)
 set(PEGGLE_SOURCES
     src/main.cpp
     src/usbcam_stubs.cpp
+    src/live_stubs.cpp
 )
 
 if(WIN32)
