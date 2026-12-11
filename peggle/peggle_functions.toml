@@ -1,0 +1,158 @@
+# Manual function entry points for codegen.
+# Tail-call (b) targets that analysis did not find as functions on its own.
+[functions]
+0x821309B0 = {}
+0x82131240 = {}
+0x82131410 = {}
+0x82132410 = {}
+0x821330E0 = {}
+0x82133360 = {}
+0x82133750 = {}
+0x821337F0 = {}
+0x82133A20 = {}
+0x82133D60 = {}
+0x82133F40 = {}
+0x821341E0 = {}
+0x82134750 = {}
+0x82135F90 = {}
+0x82136210 = {}
+0x82137220 = {}
+0x82137390 = {}
+0x82137610 = {}
+0x821377C0 = {}
+0x82137BD0 = {}
+0x82137F00 = {}
+0x82138330 = {}
+0x82139810 = {}
+0x82139EA0 = {}
+0x8213A0F0 = {}
+0x8213A340 = {}
+0x8213A6A0 = {}
+0x8213A6B0 = {}
+0x8213C4C0 = {}
+0x8213C7C0 = {}
+0x8213CB70 = {}
+0x8213CD80 = {}
+0x8213CDE0 = {}
+0x8213D1C0 = {}
+0x8213DF30 = {}
+0x8213E760 = {}
+0x8213F9E0 = {}
+0x8213FC40 = {}
+0x82140560 = {}
+0x82140840 = {}
+0x82140BD0 = {}
+0x82140CE0 = {}
+0x82140FE0 = {}
+0x82141420 = {}
+0x82142050 = {}
+0x821420A0 = {}
+0x82142360 = {}
+0x821432C0 = {}
+0x82143980 = {}
+0x82144530 = {}
+0x82144CC0 = {}
+0x82145660 = {}
+0x82146530 = {}
+0x82146840 = {}
+0x82146DF0 = {}
+0x821475C0 = {}
+0x821477A0 = {}
+0x82147BE0 = {}
+0x82148320 = {}
+0x82148900 = {}
+0x82148EF0 = {}
+0x82148FD0 = {}
+0x821497A0 = {}
+0x821499B0 = {}
+0x82149B60 = {}
+0x82149C50 = {}
+0x82149FA0 = {}
+0x8214A330 = {}
+0x8214B280 = {}
+0x8214B8E0 = {}
+0x8214BBA0 = {}
+0x8214BEF0 = {}
+0x8214C2A0 = {}
+0x8214CFE0 = {}
+0x8214E070 = {}
+0x8214E4B0 = {}
+0x8214E960 = {}
+0x8214F190 = {}
+0x8214F250 = {}
+0x82150320 = {}
+0x82150CE0 = {}
+0x82150D90 = {}
+0x82151560 = {}
+0x82151900 = {}
+0x82151C40 = {}
+0x82151FB0 = {}
+0x82152560 = {}
+0x82153410 = {}
+0x821535B0 = {}
+0x82153660 = {}
+0x82154380 = {}
+0x82155230 = {}
+0x821555D0 = {}
+0x82155660 = {}
+0x82156AF0 = {}
+0x82156F20 = {}
+0x82156F80 = {}
+0x82157170 = {}
+0x82158200 = {}
+0x821585D0 = {}
+0x821587B0 = {}
+0x82158F80 = {}
+0x82159440 = {}
+0x82159610 = {}
+0x82159BA0 = {}
+0x82159FE0 = {}
+0x8215A800 = {}
+0x828E31CC = {}
+0x82A98CD4 = {}
+0x82AD296C = {}
+0x82ADC26C = {}
+0x82ADC35C = {}
+0x82AE398C = {}
+0x82AEA5EC = {}
+
+# Jump thunks (lis r11 / addi / mtctr / bctr) whose addresses are built
+# in code with lis/addi and passed as function pointers, so analysis never
+# saw a call to them.
+0x82131C80 = { size = 16 }
+0x82131E00 = { size = 16 }
+0x82134100 = { size = 16 }
+0x82136D60 = { size = 16 }
+0x8213B710 = { size = 16 }
+0x8213C3A0 = { size = 16 }
+0x821404A0 = { size = 16 }
+0x82144AD0 = { size = 16 }
+0x82147680 = { size = 16 }
+0x82148040 = { size = 16 }
+0x82149470 = { size = 16 }
+0x8214A010 = { size = 16 }
+0x8214D3D0 = { size = 16 }
+0x8214D520 = { size = 16 }
+0x82150310 = { size = 16 }
+0x82154460 = { size = 16 }
+0x82154AE0 = { size = 16 }
+0x82157FD0 = { size = 16 }
+0x821586C0 = { size = 16 }
+0x82158E00 = { size = 16 }
+0x82159850 = { size = 16 }
+
+# sub_827BCC18: byte jump table with no bounds check. Analysis read 46
+# entries; the last two land inside sub_827BCD68, so the table has 44.
+[[switch_tables]]
+address = 0x827BCC5C
+register = 11
+labels = [
+  0x827BCC90, 0x827BCC90, 0x827BCC90, 0x827BCC90, 0x827BCD68, 0x827BCC90,
+  0x827BCC90, 0x827BCC90, 0x827BCC90, 0x827BCC60, 0x827BCC90, 0x827BCC90,
+  0x827BCC60, 0x827BCC60, 0x827BCC60, 0x827BCC60, 0x827BCC60, 0x827BCC74,
+  0x827BCC88, 0x827BCC9C, 0x827BCCC8, 0x827BCCDC, 0x827BCCFC, 0x827BCD10,
+  0x827BCD24, 0x827BCD34, 0x827BCD48, 0x827BCC60, 0x827BCC60, 0x827BCC60,
+  0x827BCC60, 0x827BCC60, 0x827BCC60, 0x827BCC74, 0x827BCC84, 0x827BCC94,
+  0x827BCCA4, 0x827BCCB4, 0x827BCCC4, 0x827BCCD0, 0x827BCCDC, 0x827BCC60,
+  0x827BCC60, 0x827BCC60,
+]

@@ -6,11 +6,11 @@ A native build of **Peggle** (Xbox 360 XBLA) with the **Peggle Nights** DLC, mad
 
 ## Status
 
-Phase 0: repository setup. Nothing builds yet: the recomp project is generated from the game's XEX, which has to be dumped first. See [docs/PLAN.md](docs/PLAN.md) and [docs/SETUP.md](docs/SETUP.md).
+Phase 1: the base game recompiles and plays on Linux x86-64 with the SDK's GPU emulation. The Nights DLC is not tested yet. See [docs/PLAN.md](docs/PLAN.md) and [docs/SETUP.md](docs/SETUP.md).
 
 | Target | State |
 |---|---|
-| Linux x86-64 (development and testing) | Not started |
+| Linux x86-64 (development and testing) | Boots and plays a level (SDK GPU path) |
 | Raspberry Pi 4 (Batocera, ARM64) | Not started |
 
 ## Layout
@@ -19,6 +19,7 @@ Phase 0: repository setup. Nothing builds yet: the recomp project is generated f
 |---|---|
 | `peggle/` | The ReXGlue project (created by `rexglue init`, see SETUP) |
 | `tools/stfs_extract.py` | Lists or extracts XBLA and DLC (STFS LIVE/PIRS/CON) packages |
+| `tools/find_cross_gotos.py` | Finds generated functions with gotos into other functions (codegen boundary errors) |
 | `docs/` | Plan and setup notes |
 
 ## Credits and license

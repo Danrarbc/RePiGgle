@@ -39,7 +39,13 @@ so extract it there, using the package's own file name as the folder name:
 python3 tools/stfs_extract.py <DLC package> ../content/0000000000000000/<title id>/00000002/<DLC package file name>
 ```
 
-Which content root the app uses, and whether the SDK also needs the package's `.header` file under `Headers/00000002/`, is checked in Phase 1 (see PLAN).
+The content root is the app's user data folder, `~/.local/share/repiggle` (or `$XDG_DATA_HOME/repiggle`). The SDK lists each package folder and doesn't need the package's `.header` file. For the Peggle Nights package (`6AE5772224F8D86683B03E3A1B7509A48D1D4AAE58`):
+
+```bash
+python3 tools/stfs_extract.py <DLC package> ~/.local/share/repiggle/0000000000000000/58410889/00000002/6AE5772224F8D86683B03E3A1B7509A48D1D4AAE58
+```
+
+Avatar award packages (content type `00009000`) aren't needed.
 
 ## 3. Generate the recomp project
 
@@ -47,4 +53,19 @@ Which content root the app uses, and whether the SDK also needs the package's `.
 ~/Projects/peggle2-linux/sdk-install/bin/rexglue init --project-name peggle --xex-path ../game/default.xex --game-root ../game --project-root peggle
 ```
 
-This writes `peggle/peggle_manifest.toml`, the CMake files and `peggle/generated/`. `generated/default/` holds code translated from the XEX and is git-ignored; everything else is committed.
+`rexglue init` resolves these paths from the current directory and records them relative to the project. It has already been run: the manifest and app code are committed, with `peggle_manifest.toml` including the codegen fixes in `peggle_functions.toml`. Regenerate the code with:
+
+```bash
+cd peggle && ~/Projects/peggle2-linux/sdk-install/bin/rexglue codegen peggle_manifest.toml
+python3 ../tools/find_cross_gotos.py generated/default
+```
+
+`generated/default/` holds code translated from the XEX and is git-ignored. The second command reports any function with gotos into another function, which won't compile.
+
+## 4. Build and run
+
+```bash
+cmake -S peggle -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_PREFIX_PATH=$HOME/Projects/peggle2-linux/sdk-install
+ninja -C ../build
+LD_LIBRARY_PATH=$HOME/Projects/peggle2-linux/sdk-install/lib ../build/peggle --game_data_root=$HOME/Projects/repiggle-linux/game
+```

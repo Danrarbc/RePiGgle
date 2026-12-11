@@ -4,10 +4,9 @@ Goal: Peggle (XBLA) with the Peggle Nights DLC playable at 60 fps on a 2 GB Rasp
 
 Approach: the same as RePiGgle2. Recompile the XEX with ReXGlue, get it running on the SDK's Xenos GPU emulation on Linux x86-64, then replace that emulation with a small native Vulkan renderer that fits the Pi's V3DV limits. Peggle 1 and Peggle 2 are different engines, so RePiGgle2's renderer is a template, not a drop-in: every function address and state offset has to be found again.
 
-## Phase 0: repo setup (in progress)
+## Phase 0: repo setup (done)
 
 - Repository skeleton, STFS extractor, setup notes.
-- Waiting on: the dumped title package and Peggle Nights DLC package.
 
 ## Phase 1: recomp boots on x86-64
 
@@ -17,6 +16,16 @@ Approach: the same as RePiGgle2. Recompile the XEX with ReXGlue, get it running 
 - Nights DLC: confirm the game finds the extracted package (content root, `.header` file, license mask), and that the Nights adventure and its extra levels load.
 
 Done when: both adventures, Quick Play, Challenges and Duel run at 60 fps with the SDK GPU path.
+
+**Status: boots and plays.** The base game (title `58410889`, XEX dated 2009-02-17) recompiles with SDK 0.10.0 and plays a level with mouse input on Linux x86-64 (RX 6600 XT). Codegen fixes so far, all in `peggle/peggle_functions.toml`:
+
+- 114 tail-call (`b`) targets analysis didn't find as functions.
+- 21 jump thunks (`lis r11` / `addi` / `mtctr` / `bctr`) whose addresses are built in code and passed as function pointers (the first one crashed in an array-constructor helper). Found by scanning a dump of the loaded image for `lis`/`addi` pairs that point at unregistered thunks. The image holds about 137,000 more unregistered thunks; they look unreferenced, so they're only added when something calls one.
+- `sub_827BCC18`'s byte jump table has no bounds check; analysis read 46 entries, the real table has 44 (the last two landed inside the next function and broke compilation).
+
+The project also stubs the Xbox Live Vision camera imports (`XUsbcam*`, `peggle/src/usbcam_stubs.cpp`) to report no camera, since the SDK doesn't implement them.
+
+Still to check: the Nights DLC (extracted to the content folder, see SETUP, not yet tried in game); the `music\` and `LevelEditor` paths the game probes and doesn't find (probably dev-only); about 217 more code-built pointers to addresses that aren't functions, which may need entries if one turns up in a crash.
 
 ## Phase 2: scoping and shadow hooks
 
