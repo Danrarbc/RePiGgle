@@ -34,3 +34,12 @@ endif()
 target_include_directories(peggle PRIVATE ${PEGGLE_SRC})
 
 rexglue_setup_target(peggle GPU_PLUGINS xenos)
+
+# The binary's RUNPATH is $ORIGIN, but on Linux the SDK only copies the GPU
+# plugin next to it. Copy the runtime too so it starts without LD_LIBRARY_PATH.
+if(UNIX AND NOT APPLE)
+    add_custom_command(TARGET peggle POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:rex::runtime> $<TARGET_FILE_DIR:peggle>
+        VERBATIM)
+endif()

@@ -75,7 +75,7 @@ python3 ../../tools/find_cross_gotos.py generated/default
 ```bash
 cmake -S peggle/tu3 -B ../build-tu3 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_PREFIX_PATH=$HOME/Projects/peggle2-linux/sdk-install
 ninja -C ../build-tu3
-LD_LIBRARY_PATH=$HOME/Projects/peggle2-linux/sdk-install/lib ../build-tu3/peggle --game_data_root=$HOME/Projects/repiggle-linux/game-tu3
+../build-tu3/peggle --game_data_root=$HOME/Projects/repiggle-linux/game-tu3
 ```
 
 For the base game, use `peggle/base`, `../build-base` and `game` instead.
