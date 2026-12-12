@@ -33,6 +33,7 @@ inline constexpr uint32_t kBallCounts = 0x234;
 #define PEGGLE_FN_SHOT_TAKES_BALL sub_822C4110
 // The game's debug printf: an empty function in the shipped build.
 #define PEGGLE_FN_DEBUG_PRINTF sub_8265ECB8
+#define PEGGLE_HAS_BEAT_LEVEL 0
 
 #else
 
@@ -47,6 +48,22 @@ inline constexpr uint32_t kBallCounts = 0x1A4;
 
 #define PEGGLE_FN_SHOT_TAKES_BALL sub_8227D8C8
 #define PEGGLE_FN_DEBUG_PRINTF sub_825C5C18
+
+// Beat level instantly (see cheats.cpp).
+#define PEGGLE_HAS_BEAT_LEVEL 1
+namespace peggle::variant {
+inline constexpr uint32_t kLogicVtable = 0x8203361C;
+inline constexpr uint32_t kOrangeSet = 1140;  // std::set of orange pegs left
+inline constexpr uint32_t kPhysPeg = 208;     // physics object -> peg
+inline constexpr uint32_t kPegType = 16;      // 2 = orange
+}  // namespace peggle::variant
+#define PEGGLE_FN_PEG_LIGHT sub_8214D0E0
+#define PEGGLE_FN_PEG_HIT_STATE sub_82136D00
+#define PEGGLE_FN_SET_ERASE sub_82156B40
+#define PEGGLE_FN_OBJ_RELEASE sub_8214D1E0
+// Logic methods run at each turn (r3 = the logic object).
+#define PEGGLE_FN_LOGIC_TURN_A sub_82284758
+#define PEGGLE_FN_LOGIC_TURN_B sub_82273800
 
 #endif
 

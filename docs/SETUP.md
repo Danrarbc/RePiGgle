@@ -93,11 +93,15 @@ The settings, saved in `~/.local/share/repiggle/settings.ini`, are: Target FPS /
 
 The telemetry HUD in the top-left corner is Visible (the full RePiGgle2 readout: boot stage, guest CPU/GPU, host present and rendered frame rate with p99/max frame time, guest logic speed, per-second rates, render settings, audio), Minimal (five condensed lines) or Hidden.
 
-**Cheats (Beta) >** opens the cheats page: each cheat on or off, and Reset All Cheats. Cheats always start off and are never saved. `[CHEATS]` shows in the top-right corner while any is on.
+**Cheats (Beta) >** opens the cheats page. Cheats always start off and are never saved. `[CHEATS]` shows in the top-right corner while any is on, with a line of status under it after a one-shot cheat.
+
+- **Infinite balls** (both builds): the ball count doesn't go down after a shot. Free balls still add to it.
+- **Beat level instantly** (base game only so far): lights every orange peg left on the board, as if the ball had hit them all. The game counts the level as cleared at your next shot. It works once a level is under way (after its first shot); before that it says "Enter a level first".
+- **Reset All Cheats** turns the on/off cheats off.
 
 Cheats can also be switched on from the command line:
 
-- `--infinite_balls=true` (both builds): the ball count doesn't go down after a shot. Free balls still add to it.
+- `--infinite_balls=true` (both builds).
 
 `tools/peggle_save.py` shows or sets Adventure progress in the profile save, for example `python3 tools/peggle_save.py goto 11 5` to make Stage 11 level 5 the next level. Run it with the game closed; it backs up the save first.
 
@@ -105,6 +109,7 @@ Environment variables for debugging, all printing to stderr:
 
 - `REPIGGLE_GAME_LOG=1`: the game's own debug messages (`[game]`), which the shipped build discards;
 - `REPIGGLE_LOG_FILES=1`: every file the game opens (`[file]`);
-- `REPIGGLE_MENU_SCRIPT="20,toggle,down,right"`: waits 20 s, then sends one menu action every 2 s (`toggle`, `up`, `down`, `left`, `right`, `back`), for testing the menu without a keyboard or controller.
+- `REPIGGLE_MENU_SCRIPT="20,toggle,down,right"`: runs the steps in order, for testing without a keyboard or controller. A number waits that many seconds. `toggle`, `up`, `down`, `left`, `right` and `back` are menu actions, each followed by 2 s. `pad:a`, `pad:b`, `pad:x`, `pad:y`, `pad:up`, `pad:down`, `pad:left`, `pad:right`, `pad:start` and `pad:back` press that controller button for the game, each followed by 1 s. For example, `"20,pad:start,4,pad:a"` gets past the title screen;
+- `REPIGGLE_LOGIC_DUMP=<folder>`: at each shot, saves the first 4 KiB of the board logic object to `<folder>/shotNN.bin` (`[cheats]`).
 
 DLC calls are always logged (`[content]`).

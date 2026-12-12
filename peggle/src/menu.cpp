@@ -411,7 +411,8 @@ class PeggleMenu final : public rex::ui::ImGuiDialog, public rex::ui::WindowInpu
     for (Action a : TakeActions()) Apply(a);
     ApplySettings();
     if (Setting(kSetHud) != kHudHidden) DrawTelemetryHud(io);
-    if (peggle::cheats::AnyActive()) DrawCheatsBadge(io);
+    const std::string status = peggle::cheats::Status();
+    if (peggle::cheats::AnyActive() || !status.empty()) DrawCheatsBadge(io, status);
     if (g_open.load(std::memory_order_relaxed)) DrawSettingsMenu(io);
   }
 
@@ -420,9 +421,10 @@ class PeggleMenu final : public rex::ui::ImGuiDialog, public rex::ui::WindowInpu
   // rows: the toggles, then Reset All Cheats, then Back.
   int RowCount() const {
     if (!in_cheats_) return kSettingCount + 1;
-    int toggles = 0;
+    int toggles = 0, actions = 0;
     peggle::cheats::Toggles(&toggles);
-    return toggles + 2;
+    peggle::cheats::Actions(&actions);
+    return toggles + actions + 2;
   }
 
   void SetOpen(bool open) {
@@ -457,9 +459,13 @@ class PeggleMenu final : public rex::ui::ImGuiDialog, public rex::ui::WindowInpu
   void StepCheatRow(int row, int dir) {
     int toggles = 0;
     const auto* t = peggle::cheats::Toggles(&toggles);
+    int actions = 0;
+    const auto* act = peggle::cheats::Actions(&actions);
     if (row < toggles) {
       t[row].set(!t[row].get());
-    } else if (row == toggles) {
+    } else if (row < toggles + actions) {
+      if (dir > 0) act[row - toggles].run();
+    } else if (row == toggles + actions) {
       if (dir > 0) peggle::cheats::ResetAll();
     } else if (dir > 0) {
       in_cheats_ = false;
@@ -644,11 +650,17 @@ class PeggleMenu final : public rex::ui::ImGuiDialog, public rex::ui::WindowInpu
       std::snprintf(label, sizeof label, "%s:", t[i].label);
       DrawOption(i, sel, label, on ? "ON" : "OFF", on, clicked_row, clicked_dir);
     }
-    ImGui::Spacing();
     int action_row = -1;
-    DrawAction(toggles, sel, "Reset All Cheats", "Reset", ImVec4(0.95f, 0.55f, 0.55f, 1.0f),
+    int actions = 0;
+    const auto* act = peggle::cheats::Actions(&actions);
+    for (int i = 0; i < actions; ++i) {
+      DrawAction(toggles + i, sel, act[i].label, act[i].button, kGold, &action_row);
+    }
+    ImGui::Spacing();
+    const int reset_row = toggles + actions;
+    DrawAction(reset_row, sel, "Reset All Cheats", "Reset", ImVec4(0.95f, 0.55f, 0.55f, 1.0f),
                &action_row);
-    DrawAction(toggles + 1, sel, "< Back to Settings", "Back [Esc / B]",
+    DrawAction(reset_row + 1, sel, "< Back to Settings", "Back [Esc / B]",
                ImVec4(0.70f, 0.85f, 1.0f, 1.0f), &action_row);
     if (action_row >= 0) {
       *clicked_row = action_row;
@@ -781,7 +793,7 @@ class PeggleMenu final : public rex::ui::ImGuiDialog, public rex::ui::WindowInpu
     ImGui::PopStyleColor();
   }
 
-  void DrawCheatsBadge(ImGuiIO& io) {
+  void DrawCheatsBadge(ImGuiIO& io, const std::string& status) {
     const ViewportRect vp = Compute16x9Viewport(io.DisplaySize.x, io.DisplaySize.y);
     ImGui::SetNextWindowPos(ImVec2(vp.x + vp.w - 14.0f, std::max(14.0f, vp.y + 14.0f)),
                             ImGuiCond_Always, ImVec2(1.0f, 0.0f));
@@ -793,6 +805,7 @@ class PeggleMenu final : public rex::ui::ImGuiDialog, public rex::ui::WindowInpu
                                    ImGuiWindowFlags_NoInputs;
     if (ImGui::Begin("##CheatsHudBadge", nullptr, flags)) {
       ImGui::TextColored(kGold, "[CHEATS]");
+      if (!status.empty()) ImGui::TextColored(ImVec4(1.0f, 1.0f, 1.0f, 1.0f), "%s", status.c_str());
     }
     ImGui::End();
   }
@@ -834,6 +847,43 @@ void StoreBE16(uint8_t* p, uint16_t v) {
   p[1] = static_cast<uint8_t>(v);
 }
 
+// Debugging: controller presses sent by REPIGGLE_MENU_SCRIPT ("pad:a"), held
+// for a few polls of XamInputGetState and queued as keystroke events.
+struct PadButton {
+  const char* name;
+  uint16_t bit;
+  uint16_t vk;
+};
+constexpr PadButton kPadButtons[] = {
+    {"a", 0x1000, 0x5800},     {"b", 0x2000, 0x5801},    {"x", 0x4000, 0x5802},
+    {"y", 0x8000, 0x5803},     {"up", 0x0001, 0x5810},   {"down", 0x0002, 0x5811},
+    {"left", 0x0004, 0x5812},  {"right", 0x0008, 0x5813}, {"start", 0x0010, 0x5814},
+    {"back", 0x0020, 0x5815},
+};
+std::atomic<uint16_t> g_inject_buttons{0};
+std::atomic<int> g_inject_polls{0};
+std::mutex g_inject_mutex;
+std::vector<std::pair<uint16_t, uint16_t>> g_inject_keys;  // (vk, flags)
+
+void InjectPad(const PadButton& b) {
+  {
+    std::lock_guard lock(g_inject_mutex);
+    g_inject_keys.push_back({b.vk, 0x0001});  // XINPUT_KEYSTROKE_KEYDOWN
+    g_inject_keys.push_back({b.vk, 0x0002});  // XINPUT_KEYSTROKE_KEYUP
+  }
+  g_inject_buttons.store(b.bit);
+  g_inject_polls.store(6);
+}
+
+bool TakeInjectedKey(uint16_t* vk, uint16_t* flags) {
+  std::lock_guard lock(g_inject_mutex);
+  if (g_inject_keys.empty()) return false;
+  *vk = g_inject_keys.front().first;
+  *flags = g_inject_keys.front().second;
+  g_inject_keys.erase(g_inject_keys.begin());
+  return true;
+}
+
 }  // namespace
 
 namespace peggle {
@@ -850,7 +900,16 @@ void CreateMenu(rex::ui::ImGuiDrawer* drawer, rex::ui::Window* window) {
         const std::string step = steps.substr(pos, comma - pos);
         pos = comma + 1;
         if (!step.empty() && std::isdigit(static_cast<unsigned char>(step[0]))) {
-          std::this_thread::sleep_for(std::chrono::seconds(std::atoi(step.c_str())));
+          std::this_thread::sleep_for(
+              std::chrono::milliseconds(static_cast<int>(std::atof(step.c_str()) * 1000)));
+          continue;
+        }
+        if (step.rfind("pad:", 0) == 0) {
+          for (const auto& b : kPadButtons) {
+            if (step.compare(4, std::string::npos, b.name) == 0) InjectPad(b);
+          }
+          std::fprintf(stderr, "[menu] script: %s\n", step.c_str());
+          std::this_thread::sleep_for(std::chrono::seconds(1));
           continue;
         }
         static const struct { const char* name; Action action; } kSteps[] = {
@@ -880,10 +939,16 @@ extern "C" REX_FUNC(__imp__VdSwap) {
 extern "C" REX_FUNC(__imp__XamInputGetState) {
   static ImportFn orig = Original("__imp__XamInputGetState");
   const uint32_t state = ctx.r5.u32;
+  peggle::cheats::OnGuestFrame(ctx, base);
   orig(ctx, base);
   if (ctx.r3.u32 != 0 || !IsGuest(state)) return;
   uint8_t* pad = base + state + 4;
-  const uint16_t buttons = LoadBE16(pad);
+  uint16_t buttons = LoadBE16(pad);
+  if (g_inject_polls.load(std::memory_order_relaxed) > 0) {
+    g_inject_polls.fetch_sub(1, std::memory_order_relaxed);
+    buttons |= g_inject_buttons.load(std::memory_order_relaxed);
+    StoreBE16(pad, buttons);
+  }
 
   static uint16_t prev = 0;
   const uint16_t pressed = buttons & static_cast<uint16_t>(~prev);
@@ -907,6 +972,16 @@ extern "C" REX_FUNC(__imp__XamInputGetKeystrokeEx) {
   static ImportFn orig = Original("__imp__XamInputGetKeystrokeEx");
   const uint64_t r3 = ctx.r3.u64, r4 = ctx.r4.u64, r5 = ctx.r5.u64;
   const uint32_t keystroke = ctx.r5.u32;
+  uint16_t inject_vk = 0, inject_flags = 0;
+  if (IsGuest(keystroke) && !g_open.load(std::memory_order_relaxed) &&
+      TakeInjectedKey(&inject_vk, &inject_flags)) {
+    uint8_t* k = base + keystroke;
+    std::memset(k, 0, 8);
+    StoreBE16(k, inject_vk);
+    StoreBE16(k + 4, inject_flags);
+    ctx.r3.u64 = 0;
+    return;
+  }
   for (int i = 0; i < 32; ++i) {
     ctx.r3.u64 = r3;
     ctx.r4.u64 = r4;
