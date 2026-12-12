@@ -35,6 +35,24 @@ inline constexpr uint32_t kBallCounts = 0x234;
 #define PEGGLE_FN_DEBUG_PRINTF sub_8265ECB8
 #define PEGGLE_HAS_BEAT_LEVEL 0
 
+// Direct3D functions the native renderer hooks (same code as the base game's,
+// matched instruction for instruction).
+#define PEGGLE_FN_D3D_DRAW_UP sub_8243B2A0
+#define PEGGLE_FN_D3D_SET_VIEWPORT sub_82437008
+#define PEGGLE_FN_D3D_SET_RENDER_TARGET sub_82437138
+#define PEGGLE_FN_D3D_CLEAR sub_82439450
+#define PEGGLE_FN_D3D_RESOLVE sub_8243D640
+#define PEGGLE_FN_D3D_PRESENT sub_82442BD8
+// The startup intro video (PopCap logo): the startup routine calls this once
+// per video frame and loops until it returns kVideoEnded.
+#define PEGGLE_FN_VIDEO_FRAME sub_8247CC40
+namespace peggle::variant {
+inline constexpr uint32_t kIntroVideoFrameReturn = 0x8222B9A4;
+}  // namespace peggle::variant
+namespace peggle::variant {
+inline constexpr uint32_t kFrameResolveReturn = 0x8268AF54;
+}  // namespace peggle::variant
+
 #else
 
 namespace peggle::variant {
@@ -65,7 +83,40 @@ inline constexpr uint32_t kPegType = 16;      // 2 = orange
 #define PEGGLE_FN_LOGIC_TURN_A sub_82284758
 #define PEGGLE_FN_LOGIC_TURN_B sub_82273800
 
+// Direct3D functions the native renderer hooks (native/native_hooks.cpp):
+// DrawPrimitiveUP(dev, prim, count, verts, stride), SetViewport(dev, vp*),
+// SetRenderTarget(dev, index, surface), Clear(dev, count, rects, flags,
+// colour), the resolve worker (dev, flags, rect, dest texture) and Present.
+#define PEGGLE_FN_D3D_DRAW_UP sub_823B04F0
+#define PEGGLE_FN_D3D_SET_VIEWPORT sub_823AC258
+#define PEGGLE_FN_D3D_SET_RENDER_TARGET sub_823AC388
+#define PEGGLE_FN_D3D_CLEAR sub_823AE6A0
+#define PEGGLE_FN_D3D_RESOLVE sub_823B2890
+#define PEGGLE_FN_D3D_PRESENT sub_823B7E28
+// The startup intro video (PopCap logo): the startup routine calls this once
+// per video frame and loops until it returns kVideoEnded.
+#define PEGGLE_FN_VIDEO_FRAME sub_823F1E50
+namespace peggle::variant {
+inline constexpr uint32_t kIntroVideoFrameReturn = 0x821EA80C;
+}  // namespace peggle::variant
+namespace peggle::variant {
+// Return address of the engine's once-a-frame resolve into a front buffer
+// (in its present wrapper, sub_825ECD98).
+inline constexpr uint32_t kFrameResolveReturn = 0x825ECDF4;
+}  // namespace peggle::variant
+
 #endif
+
+// Direct3D device layout (the same in both versions): vertex constants at
+// dev+1920, RB_BLENDCONTROL0 at dev+10552, the texture object of sampler
+// stage 0 at dev+12544, the current pixel shader object at dev+12692.
+namespace peggle::variant {
+inline constexpr uint32_t kDevVsConst = 1920;
+inline constexpr uint32_t kDevPsConst = 6016;  // pixel shader constants c0-c255 (after the VS ones)
+inline constexpr uint32_t kDevBlend = 10552;
+inline constexpr uint32_t kDevTexture0 = 12544;
+inline constexpr uint32_t kDevPixelShader = 12692;
+}  // namespace peggle::variant
 
 #define PEGGLE_GUEST_FN_(name) name
 #define PEGGLE_GUEST_FN(macro) PEGGLE_GUEST_FN_(macro)

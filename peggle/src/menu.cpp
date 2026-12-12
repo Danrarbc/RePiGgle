@@ -52,6 +52,9 @@
 #include "menu.h"
 #include "paths.h"
 #include "variant.h"
+#if REPIGGLE_NATIVE
+#include "native/native_renderer.h"
+#endif
 
 #ifndef REPIGGLE_BUILD_SHA
 #define REPIGGLE_BUILD_SHA "unknown"
@@ -931,7 +934,13 @@ void CreateMenu(rex::ui::ImGuiDrawer* drawer, rex::ui::Window* window) {
 extern "C" REX_FUNC(__imp__VdSwap) {
   static ImportFn orig = Original("__imp__VdSwap");
   g_vdswap_calls.fetch_add(1, std::memory_order_relaxed);
+#if REPIGGLE_NATIVE
+  const uint32_t packet = ctx.r3.u32;
   orig(ctx, base);
+  repiggle::native::AfterVdSwap(base, packet);
+#else
+  orig(ctx, base);
+#endif
 }
 
 // XamInputGetState(user, flags, XINPUT_STATE*): packet number (u32), then

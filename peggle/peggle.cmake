@@ -17,7 +17,42 @@ set(PEGGLE_SOURCES
     ${PEGGLE_SRC}/content.cpp
     ${PEGGLE_SRC}/game_log.cpp
     ${PEGGLE_SRC}/menu.cpp
+    ${PEGGLE_SRC}/profiler.cpp
+    ${PEGGLE_SRC}/job_pool.cpp
 )
+
+# The native Vulkan renderer (src/native/, ported from RePiGgle2's). Built in,
+# it runs in mirror mode (drawing the same frames offscreen next to the SDK)
+# unless REPIGGLE_NATIVE_PRESENT=1 at run time puts its frames on screen;
+# REPIGGLE_NATIVE_OFF=1 leaves it out entirely. The Pi build needs it.
+option(REPIGGLE_NATIVE "Build the native renderer" OFF)
+if(REPIGGLE_NATIVE)
+    find_package(Vulkan REQUIRED)
+    find_program(REPIGGLE_GLSLANG NAMES glslangValidator glslang REQUIRED)
+    set(REPIGGLE_SHADER_DIR "${PEGGLE_SRC}/native/shaders")
+    set(REPIGGLE_SHADER_OUT "${CMAKE_CURRENT_BINARY_DIR}/native_shaders")
+    file(MAKE_DIRECTORY "${REPIGGLE_SHADER_OUT}")
+    set(REPIGGLE_SHADER_HEADERS)
+    foreach(shader sprite.vert sprite_tex.frag sprite_color.frag sprite_saturate.frag
+                   sprite_texalpha.frag
+                   sprite_blur16.frag sprite_gauss13.frag present.vert present.frag)
+        string(REPLACE "." "_" shader_id "${shader}")
+        set(header "${REPIGGLE_SHADER_OUT}/${shader_id}.h")
+        add_custom_command(
+            OUTPUT "${header}"
+            COMMAND "${REPIGGLE_GLSLANG}" -V --target-env vulkan1.1
+                    --vn "spv_${shader_id}" -o "${header}" "${REPIGGLE_SHADER_DIR}/${shader}"
+            DEPENDS "${REPIGGLE_SHADER_DIR}/${shader}" "${REPIGGLE_SHADER_DIR}/push.glsl"
+            COMMENT "Compiling shader ${shader}"
+            VERBATIM)
+        list(APPEND REPIGGLE_SHADER_HEADERS "${header}")
+    endforeach()
+    list(APPEND PEGGLE_SOURCES
+        ${PEGGLE_SRC}/native/native_renderer.cpp
+        ${PEGGLE_SRC}/native/native_hooks.cpp
+        ${PEGGLE_SRC}/native/native_present.cpp
+        ${REPIGGLE_SHADER_HEADERS})
+endif()
 
 if(WIN32)
     add_executable(peggle WIN32 ${PEGGLE_SOURCES})
@@ -44,6 +79,17 @@ if(PEGGLE_BUILD_SHA)
 endif()
 
 rexglue_setup_target(peggle GPU_PLUGINS xenos)
+
+if(REPIGGLE_NATIVE)
+    target_compile_definitions(peggle PRIVATE REPIGGLE_NATIVE=1)
+    target_include_directories(peggle PRIVATE "${REPIGGLE_SHADER_OUT}" ${PEGGLE_SRC}/native)
+    target_link_libraries(peggle PRIVATE Vulkan::Vulkan ${CMAKE_DL_LIBS})
+    # native_present.cpp includes the SDK's Vulkan presenter headers, which
+    # need renderdoc_app.h.
+    if(TARGET rex::renderdoc)
+        target_link_libraries(peggle PRIVATE rex::renderdoc)
+    endif()
+endif()
 
 # The binary's RUNPATH is $ORIGIN, but on Linux the SDK only copies the GPU
 # plugin next to it. Copy the runtime too so it starts without LD_LIBRARY_PATH.
