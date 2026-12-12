@@ -34,6 +34,15 @@ else()
 endif()
 target_include_directories(peggle PRIVATE ${PEGGLE_SRC})
 
+# Short commit id for the telemetry HUD's Build= field.
+execute_process(COMMAND git rev-parse --short HEAD
+                WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
+                OUTPUT_VARIABLE PEGGLE_BUILD_SHA OUTPUT_STRIP_TRAILING_WHITESPACE
+                ERROR_QUIET)
+if(PEGGLE_BUILD_SHA)
+    target_compile_definitions(peggle PRIVATE REPIGGLE_BUILD_SHA="${PEGGLE_BUILD_SHA}")
+endif()
+
 rexglue_setup_target(peggle GPU_PLUGINS xenos)
 
 # The binary's RUNPATH is $ORIGIN, but on Linux the SDK only copies the GPU

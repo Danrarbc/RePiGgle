@@ -87,12 +87,13 @@ For the base game, configure and build `peggle/base` into `../build-base` the sa
 
 ## 5. The F1 menu, cheats, save tools and logs
 
-F1 or the controller's Select button opens the RePiGgle menu. Keyboard: Up/Down to select, Left/Right or Enter to change, Esc to go back. Controller: D-pad, A to change, B to go back. Rows can also be clicked. While the menu is open the game gets no controller input. Select always goes to the menu, never to the game. F1 can be rebound as `bind_peggle_menu` in the SDK's F4 settings.
+F1 or the controller's Select button opens the settings menu, the same one RePiGgle2 has. Keyboard: Up/Down to select, Left/Right or Enter to change, Esc to go back or close. Controller: D-pad, A to change, B to go back. Rows and the `<` `>` buttons can also be clicked. While the menu is open the game gets no controller input. Select always goes to the menu, never to the game. F1 can be rebound as `bind_peggle_menu` in the SDK's F4 settings.
 
-The menu holds:
+The settings, saved in `~/.local/share/repiggle/settings.ini`, are: Target FPS / Hz, VSync, FPS limiter mode, resolution scale, upscaler / filter, telemetry HUD, audio buffer sync, EDRAM mode and FSR sharpness. RePiGgle2's mouse/touch rows (Peggle 2 only) and Graphics API row (Windows only) are left out.
 
-- **Performance overlay**: Full (display frame rate and frame time, 1% low, the game's own frame rate), FPS only (the default) or Off. Saved in `~/.local/share/repiggle/settings.ini`.
-- **Cheats**: each cheat on or off, and one row to turn them all off. Cheats always start off and are never saved. "Cheats on" shows in the top-right corner while any is on.
+The telemetry HUD in the top-left corner is Visible (the full RePiGgle2 readout: boot stage, guest CPU/GPU, host present and rendered frame rate with p99/max frame time, guest logic speed, per-second rates, render settings, audio), Minimal (five condensed lines) or Hidden.
+
+**Cheats (Beta) >** opens the cheats page: each cheat on or off, and Reset All Cheats. Cheats always start off and are never saved. `[CHEATS]` shows in the top-right corner while any is on.
 
 Cheats can also be switched on from the command line:
 
