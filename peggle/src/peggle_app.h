@@ -11,6 +11,7 @@
 #include <rex/cvar.h>
 #include <rex/rex_app.h>
 
+#include "menu.h"
 #include "variant.h"
 
 namespace peggle {
@@ -65,7 +66,9 @@ class PeggleApp : public rex::ReXApp {
   // void OnLoadXexImage(std::string& xex_image) override {}
   // void OnPostLoadXexImage() override {}
   void OnPostSetup() override { peggle::InstallDlcPackages(game_data_root()); }
-  // void OnCreateDialogs(rex::ui::ImGuiDrawer* drawer) override {}
+  void OnCreateDialogs(rex::ui::ImGuiDrawer* drawer) override {
+    peggle::CreateMenu(drawer, window());
+  }
   // std::unique_ptr<rex::ui::ImGuiDialog> CreateAchievementsOverlay() override;
   // std::unique_ptr<rex::ui::AchievementNotificationDialog>
   // CreateAchievementNotificationDialog() override;

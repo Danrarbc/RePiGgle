@@ -32,6 +32,8 @@
 #include <rex/hook.h>
 #include <rex/system/kernel_state.h>
 
+#include "paths.h"
+
 namespace {
 
 using ImportFn = void (*)(PPCContext&, uint8_t*);
@@ -66,13 +68,7 @@ ImportFn Original(const char* name) {
   return fn;
 }
 
-std::filesystem::path DataRoot() {
-  if (const char* xdg = std::getenv("XDG_DATA_HOME"); xdg && *xdg) {
-    return std::filesystem::path(xdg) / "repiggle";
-  }
-  const char* home = std::getenv("HOME");
-  return std::filesystem::path(home ? home : ".") / ".local/share/repiggle";
-}
+using peggle::DataRoot;
 
 // Package folder names for one content type, common (xuid 0) content only:
 // that's where docs/SETUP.md puts the Nights package.

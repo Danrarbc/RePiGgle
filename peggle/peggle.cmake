@@ -16,6 +16,7 @@ set(PEGGLE_SOURCES
     ${PEGGLE_SRC}/cheats.cpp
     ${PEGGLE_SRC}/content.cpp
     ${PEGGLE_SRC}/game_log.cpp
+    ${PEGGLE_SRC}/menu.cpp
 )
 
 if(WIN32)

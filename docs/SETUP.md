@@ -85,15 +85,25 @@ For the base game, configure and build `peggle/base` into `../build-base` the sa
 
 `./repiggle` starts the build that matches the game folder: `../build-tu3/peggle` if it has `default.xexp`, otherwise `../build-base/peggle`. It passes every argument through. `REPIGGLE_GAME` sets the game folder when `--game_data_root` isn't given, and `REPIGGLE_TU3` / `REPIGGLE_BASE` point it at builds somewhere else. Running a build directly works too; it checks the game folder itself.
 
-## 5. Cheats, save tools and logs
+## 5. The F1 menu, cheats, save tools and logs
 
-Start with `--infinite_balls=true` (works in both builds) to keep the ball count from going down after a shot. Free balls still add to it.
+F1 or the controller's Select button opens the RePiGgle menu. Keyboard: Up/Down to select, Left/Right or Enter to change, Esc to go back. Controller: D-pad, A to change, B to go back. Rows can also be clicked. While the menu is open the game gets no controller input. Select always goes to the menu, never to the game. F1 can be rebound as `bind_peggle_menu` in the SDK's F4 settings.
+
+The menu holds:
+
+- **Performance overlay**: Full (display frame rate and frame time, 1% low, the game's own frame rate), FPS only (the default) or Off. Saved in `~/.local/share/repiggle/settings.ini`.
+- **Cheats**: each cheat on or off, and one row to turn them all off. Cheats always start off and are never saved. "Cheats on" shows in the top-right corner while any is on.
+
+Cheats can also be switched on from the command line:
+
+- `--infinite_balls=true` (both builds): the ball count doesn't go down after a shot. Free balls still add to it.
 
 `tools/peggle_save.py` shows or sets Adventure progress in the profile save, for example `python3 tools/peggle_save.py goto 11 5` to make Stage 11 level 5 the next level. Run it with the game closed; it backs up the save first.
 
 Environment variables for debugging, all printing to stderr:
 
 - `REPIGGLE_GAME_LOG=1`: the game's own debug messages (`[game]`), which the shipped build discards;
-- `REPIGGLE_LOG_FILES=1`: every file the game opens (`[file]`).
+- `REPIGGLE_LOG_FILES=1`: every file the game opens (`[file]`);
+- `REPIGGLE_MENU_SCRIPT="20,toggle,down,right"`: waits 20 s, then sends one menu action every 2 s (`toggle`, `up`, `down`, `left`, `right`, `back`), for testing the menu without a keyboard or controller.
 
 DLC calls are always logged (`[content]`).

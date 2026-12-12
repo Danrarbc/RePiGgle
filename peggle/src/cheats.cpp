@@ -1,6 +1,8 @@
 // Cheats.
 //
-// Infinite balls: start with --infinite_balls=true.
+// Cheats are switched in the F1 menu (menu.cpp) or from the command line.
+//
+// Infinite balls (--infinite_balls=true):
 //
 // Ball counts are a per-player array of big-endian u32 in the board logic
 // object (Sexy::LogicMgr), indexed by the current player (two players in
@@ -21,6 +23,7 @@
 #include <rex/cvar.h>
 #include <rex/hook.h>
 
+#include "cheats.h"
 #include "generated/default/peggle_init.h"
 #include "variant.h"
 
@@ -35,7 +38,34 @@ bool IsGuestHeap(uint32_t addr) {
   return addr >= 0x30000000u && addr < 0x80000000u;
 }
 
+bool GetInfiniteBalls() { return REXCVAR_GET(infinite_balls); }
+void SetInfiniteBalls(bool on) { REXCVAR_SET(infinite_balls, on); }
+
+const peggle::cheats::Toggle kToggles[] = {
+    {"Infinite balls", GetInfiniteBalls, SetInfiniteBalls},
+};
+
 }  // namespace
+
+namespace peggle::cheats {
+
+const Toggle* Toggles(int* count) {
+  *count = static_cast<int>(sizeof(kToggles) / sizeof(kToggles[0]));
+  return kToggles;
+}
+
+bool AnyActive() {
+  for (const auto& t : kToggles) {
+    if (t.get()) return true;
+  }
+  return false;
+}
+
+void ResetAll() {
+  for (const auto& t : kToggles) t.set(false);
+}
+
+}  // namespace peggle::cheats
 
 extern "C" REX_FUNC(PEGGLE_GUEST_FN(PEGGLE_FN_SHOT_TAKES_BALL)) {
   REX_FUNC_PROLOGUE();
